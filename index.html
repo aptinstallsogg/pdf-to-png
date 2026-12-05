@@ -375,7 +375,8 @@
 
       const download = $("download");
       download.href = downloadUrl;
-      download.download = "combined.png";
+      const baseName = files[0].name.replace(/\.pdf$/i, "");
+      download.download = `${baseName}.png`;
 
       $("result").hidden = false;
       message("Done! Your PNG is ready.");
