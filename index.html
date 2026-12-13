@@ -1,893 +1,438 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PDF Image Extractor</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 32px 16px;
-      font-family: system-ui, sans-serif;
-      background: #f5f5f5;
-      color: #222;
-    }
-    main {
-      max-width: 680px;
-      margin: auto;
-      background: white;
-      padding: 26px;
-      border-radius: 16px;
-      box-shadow: 0 4px 24px #0000000d;
-    }
-    h1 { margin-top: 0; font-size: 25px; }
-    .section {
-      border: 1px solid #ddd;
-      border-radius: 12px;
-      padding: 16px;
-      margin: 18px 0;
-    }
-    label { display: block; font-weight: 600; margin-bottom: 10px; }
-    label.check {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      font-weight: 600;
-      margin: 14px 0 4px;
-      cursor: pointer;
-    }
-    label.check input { margin-top: 4px; }
-    input, select, button {
-      font: inherit;
-    }
-    input[type=file] { width: 100%; }
-    select {
-      width: 100%;
-      padding: 10px;
-      border: 1px solid #ccc;
-      border-radius: 8px;
-      background: white;
-    }
-    button, .download {
-      padding: 10px 14px;
-      border: 1px solid #ccc;
-      border-radius: 8px;
-      background: white;
-      cursor: pointer;
-    }
-    button:disabled { opacity: .4; cursor: not-allowed; }
-    .primary {
-      width: 100%;
-      border: 0;
-      background: #1769e0;
-      color: white;
-      font-weight: 700;
-      padding: 14px;
-      border-radius: 9px;
-    }
-    .file-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px;
-      border: 1px solid #eee;
-      border-radius: 8px;
-      margin-top: 8px;
-    }
-    .file-name {
-      flex: 1;
-      min-width: 0;
-      overflow-wrap: anywhere;
-      font-size: 14px;
-    }
-    .muted { color: #666; font-size: 14px; }
-    #status { margin: 16px 0; font-size: 14px; }
-    .item {
-      border: 1px solid #ddd;
-      border-radius: 12px;
-      padding: 12px;
-      margin: 14px 0;
-    }
-    .item img {
-      display: block;
-      width: 100%;
-      height: auto;
-      border-radius: 8px;
-      margin-bottom: 10px;
-    }
-    .download {
-      display: block;
-      text-align: center;
-      background: #1769e0;
-      color: white;
-      text-decoration: none;
-      font-weight: 700;
-    }
-    [hidden] { display: none !important; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PDF Image Extractor</title>
+<meta name="claude:search" content="A browser tool that opens a large PDF locally, shows page thumbnails, and lets you select pages to extract as images. Output can be original untouched JPEGs or RGB JPEGs, saved as single files or combined two pages side by side, with a ZIP download. Similar to pdfimages or a PDF to JPG converter.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{--bg:#f6f6f4;--card:#fff;--text:#1d1d1b;--mut:#6b6b66;--line:#dcdcd6;--acc:#2f5bea;--acc-t:#fff;--sel:#e8eefe;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161616;--card:#222;--text:#eee;--mut:#9a9a94;--line:#3a3a38;--acc:#7b9bff;--acc-t:#111;--sel:#1f2a4d}}
+:root[data-theme="dark"]{--bg:#161616;--card:#222;--text:#eee;--mut:#9a9a94;--line:#3a3a38;--acc:#7b9bff;--acc-t:#111;--sel:#1f2a4d}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 150px}
+h1{font-size:24px;margin:0 0 4px}.mut{color:var(--mut);font-size:14px}
+button,select,input{font:inherit;color:inherit}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;cursor:pointer}
+.btn.pri{background:var(--acc);color:var(--acc-t);border-color:var(--acc);font-weight:600;padding:11px 22px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+#drop{border:2px dashed var(--line);border-radius:16px;padding:48px 16px;text-align:center;margin:20px 0;cursor:pointer;background:var(--card)}
+#drop.over{border-color:var(--acc);background:var(--sel)}
+#bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0}
+#bar input[type=text]{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;width:170px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.th{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px;cursor:pointer;text-align:center;user-select:none;position:relative}
+.th.on{border-color:var(--acc);background:var(--sel)}
+.th .box{aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;background:rgba(128,128,128,.12);border-radius:6px;overflow:hidden}
+.th canvas{max-width:100%;max-height:100%}
+.th .n{font-size:13px;margin-top:6px}
+.th .tick{position:absolute;top:12px;right:12px;width:22px;height:22px;border-radius:50%;background:var(--acc);color:var(--acc-t);font-size:14px;line-height:22px;display:none}
+.th.on .tick{display:block}
+#dock{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))}
+#dock .in{max-width:1000px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.opts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:8px 12px;cursor:pointer}
+.seg button.on{background:var(--acc);color:var(--acc-t)}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+select{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px}
+#status{margin:12px 0;font-size:14px}
+progress{width:100%;height:8px}
+.res{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}
+.res img{width:64px;height:64px;object-fit:cover;border-radius:6px;flex:none}
+.res .t{flex:1;min-width:0;word-break:break-all}
+.res a{color:var(--acc);font-weight:600;text-decoration:none}
+[hidden]{display:none!important}
+</style>
 </head>
 <body>
 <main>
   <h1>PDF Image Extractor</h1>
-  <p class="muted">
-    Pull the image out of a PDF page, byte-for-byte when possible, or
-    convert it to a universally supported RGB JPEG, optionally combining two
-    pages side by side. Everything is processed locally in your browser.
-  </p>
+  <p class="mut">Open a big PDF, tick the pages you want, convert. Everything stays in your browser.</p>
 
-  <div class="section">
-    <label for="pdfFiles">1. Choose your PDF file(s)</label>
-    <input id="pdfFiles" type="file" accept=".pdf,application/pdf" multiple>
-    <p class="muted">Choose one PDF or two PDFs. Maximum 20 MB per file.</p>
-  </div>
+  <div id="drop"><strong>Drop a PDF here</strong> or click to choose<br><span class="mut">Large files (200 MB+) are fine</span>
+    <input id="pick" type="file" accept="application/pdf" hidden></div>
 
-  <div class="section" id="orderSection" hidden>
-    <label>2. File order</label>
-    <p class="muted">When combining pages, the first file appears on the left, the second on the right.</p>
-    <div id="fileList"></div>
-  </div>
-
-  <div class="section">
-    <label for="mode">3. Output</label>
-    <select id="mode">
-      <option value="original" selected>Original image, untouched (no re-encoding)</option>
-      <option value="jpeg">RGB JPEG (works everywhere, small, very slightly lossy)</option>
-    </select>
-    <p class="muted" id="modeHelp"></p>
-
-    <div id="qualityRow" hidden>
-      <label for="quality" style="margin-top:14px">JPEG quality</label>
-      <select id="quality">
-        <option value="1">Maximum (largest file)</option>
-        <option value="0.95" selected>0.95 — Recommended</option>
-        <option value="0.9">0.90 — Smaller file</option>
-      </select>
+  <div id="work" hidden>
+    <div id="bar">
+      <span id="fname" class="mut" style="margin-right:auto"></span>
+      <input id="range" type="text" placeholder="e.g. 1-5, 8, 12-20" aria-label="Page range">
+      <button class="btn" id="addRange">Select</button>
+      <button class="btn" id="all">All</button>
+      <button class="btn" id="none">None</button>
+      <button class="btn" id="odd">Pair up as 1+2, 3+4</button>
     </div>
-
-    <label class="check" for="combine" id="combineRow" hidden>
-      <input id="combine" type="checkbox" checked>
-      <span>Combine two pages side by side into one image</span>
-    </label>
-
-    <label for="dpi" style="margin-top:14px">Fallback resolution</label>
-    <select id="dpi">
-      <option value="150">150 DPI</option>
-      <option value="200">200 DPI</option>
-      <option value="300" selected>300 DPI — Recommended</option>
-      <option value="600">600 DPI</option>
-    </select>
-    <p class="muted">
-      Only used for pages that have no extractable image (text or vector
-      pages), which are rendered at this resolution instead.
-    </p>
+    <div id="grid"></div>
   </div>
 
-  <button id="create" class="primary" disabled>Create</button>
-
-  <div id="status" role="status" aria-live="polite">
-    Select your PDF file(s) to begin.
-  </div>
-
-  <section id="result" hidden>
-    <h2>Result</h2>
+  <div id="status" role="status" aria-live="polite"></div>
+  <progress id="prog" value="0" max="1" hidden></progress>
+  <section id="out" hidden>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px">
+      <h2 style="margin:0;font-size:18px">Results</h2>
+      <button class="btn pri" id="zip">Download all (ZIP)</button>
+    </div>
     <div id="items"></div>
   </section>
 </main>
 
+<div id="dock" hidden><div class="in">
+  <div class="opts">
+    <span class="seg" id="layout"><button data-v="single" class="on">Separate</button><button data-v="pair">Side by side</button></span>
+    <span class="seg" id="fmt"><button data-v="original" class="on">Original</button><button data-v="jpeg">RGB JPEG</button></span>
+    <select id="q" aria-label="JPEG quality"><option value="1">Quality: max</option><option value="0.95" selected>Quality: 0.95</option><option value="0.9">Quality: 0.90</option></select>
+    <select id="dpi" aria-label="Fallback DPI"><option value="150">Fallback 150 DPI</option><option value="300" selected>Fallback 300 DPI</option><option value="600">Fallback 600 DPI</option></select>
+  </div>
+  <button class="btn pri" id="go" disabled>Convert</button>
+</div></div>
+
 <script>
 (() => {
-  "use strict";
+const $ = id => document.getElementById(id);
+pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+const MAX_PIXELS = 120e6;
+let pdf = null, bytes = null, name = "", total = 0, jpegs = null, idxP = null;
+let sel = new Set(), last = null, results = [], urls = [];
+let layout = "single", fmt = "original";
 
-  const $ = id => document.getElementById(id);
+const say = t => $("status").textContent = t;
+const prog = (v, m) => { const p = $("prog"); p.hidden = v == null; if (v != null) { p.value = v; p.max = m; } };
 
-  const picker = $("pdfFiles");
-  const fileList = $("fileList");
-  const orderSection = $("orderSection");
-  const createButton = $("create");
-  const status = $("status");
-  const modeSelect = $("mode");
-  const combineBox = $("combine");
-  const combineRow = $("combineRow");
-  const dpiSelect = $("dpi");
+// ---------- loading ----------
+$("drop").onclick = () => $("pick").click();
+["dragover", "dragenter"].forEach(e => $("drop").addEventListener(e, ev => { ev.preventDefault(); $("drop").classList.add("over"); }));
+["dragleave", "drop"].forEach(e => $("drop").addEventListener(e, () => $("drop").classList.remove("over")));
+$("drop").addEventListener("drop", e => { e.preventDefault(); load(e.dataTransfer.files[0]); });
+$("pick").onchange = e => load(e.target.files[0]);
 
-  const MAX_FILE_SIZE = 20 * 1024 * 1024;
-  const MAX_PIXELS = 120_000_000;
+async function load(file) {
+  if (!file || !/pdf$/i.test(file.type || file.name)) return say("Please choose a PDF file.");
+  try {
+    say("Reading file…");
+    clearResults();
+    bytes = new Uint8Array(await file.arrayBuffer());
+    jpegs = null; idxP = null;
+    pdf = await pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
+    name = file.name.replace(/\.pdf$/i, "");
+    total = pdf.numPages; sel.clear(); last = null;
+    $("fname").textContent = `${file.name} · ${total} pages`;
+    $("drop").hidden = true; $("work").hidden = false; $("dock").hidden = false;
+    buildGrid(); upd(); say("Click pages to select. Shift-click selects a range.");
+  } catch (e) { console.error(e); say("Could not open this PDF: " + (e.message || e)); }
+}
 
-  let files = [];
-  let objectUrls = [];
-
-  pdfjsLib.GlobalWorkerOptions.workerSrc =
-    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-
-  function message(text) {
-    status.textContent = text;
+// ---------- grid ----------
+let io = null, queue = [], busy = false, manual = false;
+function buildGrid() {
+  const g = $("grid"); g.replaceChildren(); queue = []; manual = false;
+  if (io) io.disconnect();
+  io = new IntersectionObserver(es => es.forEach(en => {
+    if (en.isIntersecting) { io.unobserve(en.target); queue.push(en.target); pump(); }
+  }), { rootMargin: "300px" });
+  for (let n = 1; n <= total; n++) {
+    const d = document.createElement("div");
+    d.className = "th"; d.dataset.n = n;
+    d.innerHTML = `<span class="tick">✓</span><div class="box"></div><div class="n">Page ${n}</div>`;
+    d.onclick = e => toggle(n, e.shiftKey);
+    g.append(d); io.observe(d);
   }
-
-  function syncModeUi() {
-    const mode = modeSelect.value;
-    combineRow.hidden = mode !== "jpeg";
-    $("qualityRow").hidden = mode !== "jpeg";
-
-    const help = {
-      original:
-        "Saves the image exactly as stored in the PDF. If it is a JPEG, you get " +
-        "the original JPEG bytes with no quality change and about the same file " +
-        "size as in the PDF. CMYK JPEGs may look inverted in some viewers; use " +
-        "the RGB JPEG option if so. Each page is saved as its own file.",
-      jpeg:
-        "Converts the image to standard RGB and saves it as a JPEG that every " +
-        "viewer, browser and website accepts. File size stays close to the PDF's. " +
-        "It is re-encoded once, so there is a tiny quality loss. Two pages can " +
-        "be combined side by side, or saved as separate files."
-    };
-
-    $("modeHelp").textContent = help[mode];
-  }
-
-  modeSelect.addEventListener("change", syncModeUi);
-  syncModeUi();
-
-  function clearPreviousResult() {
-    $("result").hidden = true;
-    $("items").replaceChildren();
-
-    for (const url of objectUrls) URL.revokeObjectURL(url);
-    objectUrls = [];
-  }
-
-  function renderFileOrder() {
-    fileList.replaceChildren();
-
-    files.forEach((file, index) => {
-      const row = document.createElement("div");
-      row.className = "file-row";
-
-      const name = document.createElement("div");
-      name.className = "file-name";
-      name.textContent = `${index + 1}. ${file.name}`;
-
-      const up = document.createElement("button");
-      up.type = "button";
-      up.textContent = "↑";
-      up.title = "Move up";
-      up.disabled = index === 0;
-
-      const down = document.createElement("button");
-      down.type = "button";
-      down.textContent = "↓";
-      down.title = "Move down";
-      down.disabled = index === files.length - 1;
-
-      up.addEventListener("click", () => {
-        [files[index - 1], files[index]] =
-          [files[index], files[index - 1]];
-        renderFileOrder();
-      });
-
-      down.addEventListener("click", () => {
-        [files[index + 1], files[index]] =
-          [files[index], files[index + 1]];
-        renderFileOrder();
-      });
-
-      row.append(name, up, down);
-      fileList.append(row);
-    });
-
-    orderSection.hidden = files.length === 0;
-    createButton.disabled = files.length === 0;
-  }
-
-  picker.addEventListener("change", () => {
-    clearPreviousResult();
-    files = Array.from(picker.files || []);
-
-    if (files.length < 1 || files.length > 2) {
-      files = [];
-      picker.value = "";
-      message("Please select one or two PDF files.");
-    } else if (files.some(file => file.size > MAX_FILE_SIZE)) {
-      files = [];
-      picker.value = "";
-      message("Each PDF must be 20 MB or smaller.");
-    } else if (files.some(file =>
-      !file.name.toLowerCase().endsWith(".pdf")
-    )) {
-      files = [];
-      picker.value = "";
-      message("Please select PDF files only.");
-    } else {
-      message("Choose your options, then click Create.");
-    }
-
-    renderFileOrder();
+}
+// Index the raw JPEGs once (shared by fast previews and Original mode).
+function index() {
+  if (!idxP) idxP = new Promise(res => setTimeout(() => {
+    try { say("Indexing images inside the PDF…"); jpegs = scanJpegs(); } catch (e) { console.warn(e); jpegs = []; }
+    say("Click pages to select. Shift-click selects a range."); res(jpegs);
+  }));
+  return idxP;
+}
+// Fast preview: if the PDF has exactly one JPEG per page (typical scans), let the
+// browser decode and shrink the raw JPEG natively instead of rendering via pdf.js.
+async function fastThumb(n, vp0) {
+  try {
+    const list = await index();
+    if (list.length !== total) return null;
+    const j = list[n - 1];
+    if ((j.width >= j.height) !== (vp0.width >= vp0.height)) return null;
+    const bm = await createImageBitmap(new Blob([j.data], { type: "image/jpeg" }), { resizeWidth: 200, resizeQuality: "low" });
+    const c = document.createElement("canvas"); c.width = bm.width; c.height = bm.height;
+    c.getContext("2d").drawImage(bm, 0, 0); if (bm.close) bm.close();
+    return c;
+  } catch (e) { return null; }
+}
+// Very large images (e.g. 33-megapixel JPEG2000 scans) take seconds each to decode.
+// When that happens, stop auto-loading and let the user load previews on demand.
+function goManual() {
+  manual = true; queue = queue.filter(e => e.force);
+  document.querySelectorAll(".th").forEach(el => {
+    if (el.dataset.done || el.force) return;
+    const b = document.createElement("button");
+    b.className = "btn"; b.textContent = "Preview";
+    b.onclick = e => { e.stopPropagation(); el.force = true; b.textContent = "Loading…"; b.disabled = true; queue.push(el); pump(); };
+    el.querySelector(".box").replaceChildren(b);
   });
-
-  // ---------------------------------------------------------------
-  // Loading
-  // ---------------------------------------------------------------
-
-  async function loadPdf(file) {
-    const buffer = await file.arrayBuffer();
-
-    // pdf.js may transfer (detach) the buffer it is given, so keep a copy
-    // of the raw bytes for the JPEG scanner.
-    const bytes = new Uint8Array(buffer.slice(0));
-
-    const pdf = await pdfjsLib.getDocument({
-      data: new Uint8Array(buffer)
-    }).promise;
-
-    return { pdf, bytes, jpegs: null };
-  }
-
-  // ---------------------------------------------------------------
-  // Rendering and decoded-image extraction (used for PNG output)
-  // ---------------------------------------------------------------
-
-  async function renderPage(pdf, pageNumber, scale) {
-    const page = await pdf.getPage(pageNumber);
-    const viewport = page.getViewport({ scale });
-
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.ceil(viewport.width);
-    canvas.height = Math.ceil(viewport.height);
-
-    const context = canvas.getContext("2d", { alpha: false });
-
-    if (!context) {
-      throw new Error("Could not create the image canvas.");
-    }
-
-    await page.render({
-      canvasContext: context,
-      viewport
-    }).promise;
-
-    return canvas;
-  }
-
-  function getImageObject(page, name) {
-    const store = name.startsWith("g_") ? page.commonObjs : page.objs;
-
-    return new Promise(resolve => {
-      try {
-        store.get(name, resolve);
-      } catch (e) {
-        resolve(null);
-      }
-    });
-  }
-
-  // Largest image painted on the page, as pdf.js decoded it.
-  async function getBestImage(page) {
-    const ops = await page.getOperatorList();
-    const { OPS } = pdfjsLib;
-
-    let best = null;
-
-    for (let i = 0; i < ops.fnArray.length; i++) {
-      const fn = ops.fnArray[i];
-      let img = null;
-
-      if (fn === OPS.paintImageXObject || fn === OPS.paintJpegXObject) {
-        img = await getImageObject(page, ops.argsArray[i][0]);
-      } else if (fn === OPS.paintInlineImageXObject) {
-        img = ops.argsArray[i][0];
-      } else {
-        continue;
-      }
-
-      if (
-        img && img.width && img.height &&
-        (!best || img.width * img.height > best.width * best.height)
-      ) {
-        best = img;
-      }
-    }
-
-    return best;
-  }
-
-  function imageToCanvas(img) {
-    if (!img) return null;
-
-    const canvas = document.createElement("canvas");
-    canvas.width = img.width;
-    canvas.height = img.height;
-
-    const ctx = canvas.getContext("2d", { alpha: false });
-    if (!ctx) return null;
-
-    if (img.bitmap) {
-      ctx.drawImage(img.bitmap, 0, 0);
-      return canvas;
-    }
-
-    if (!img.data) return null;
-
-    const { width, height, data, kind } = img;
-    const out = ctx.createImageData(width, height);
-    const px = out.data;
-
-    if (kind === 3) {
-      // RGBA, 4 bytes per pixel
-      px.set(data.subarray ? data.subarray(0, px.length) : data);
-    } else if (kind === 2) {
-      // RGB, 3 bytes per pixel
-      for (let s = 0, d = 0; d < px.length; s += 3, d += 4) {
-        px[d] = data[s];
-        px[d + 1] = data[s + 1];
-        px[d + 2] = data[s + 2];
-        px[d + 3] = 255;
-      }
-    } else {
-      // 1 bit per pixel grayscale
-      const stride = Math.ceil(width / 8);
-      for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-          const bit = (data[y * stride + (x >> 3)] >> (7 - (x & 7))) & 1;
-          const d = (y * width + x) * 4;
-          px[d] = px[d + 1] = px[d + 2] = bit ? 255 : 0;
-          px[d + 3] = 255;
-        }
-      }
-    }
-
-    ctx.putImageData(out, 0, 0);
-    return canvas;
-  }
-
-  function canvasToPngBlob(canvas) {
-    return new Promise((resolve, reject) => {
-      canvas.toBlob(
-        blob => blob ? resolve(blob) : reject(new Error("Could not generate the PNG.")),
-        "image/png"
-      );
-    });
-  }
-
-  // ---------------------------------------------------------------
-  // Raw JPEG extraction (no decoding, no re-encoding)
-  // ---------------------------------------------------------------
-
-  // Reads width, height and component count from a JPEG's frame header.
-  function parseJpegInfo(b) {
-    let i = 2;
-
-    while (i + 9 < b.length) {
-      if (b[i] !== 0xFF) { i++; continue; }
-
-      const marker = b[i + 1];
-
-      if (marker === 0xFF) { i++; continue; }
-      if (marker === 0x01 || (marker >= 0xD0 && marker <= 0xD8)) {
-        i += 2;
-        continue;
-      }
-
-      const len = (b[i + 2] << 8) | b[i + 3];
-
-      const isFrameHeader =
-        marker >= 0xC0 && marker <= 0xCF &&
-        marker !== 0xC4 && marker !== 0xC8 && marker !== 0xCC;
-
-      if (isFrameHeader) {
-        return {
-          height: (b[i + 5] << 8) | b[i + 6],
-          width: (b[i + 7] << 8) | b[i + 8],
-          components: b[i + 9]
-        };
-      }
-
-      if (marker === 0xDA) break;
-      i += 2 + len;
-    }
-
-    return null;
-  }
-
-  // Finds every image stream in the PDF whose only filter is DCTDecode
-  // (i.e. the stream is a complete JPEG file) and returns its raw bytes.
-  function findJpegStreams(bytes) {
-    // One character per byte, so string indices equal byte offsets.
-    const text = new TextDecoder("latin1").decode(bytes);
-    const found = [];
-    const seen = new Set();
-
-    let pos = 0;
-
-    while ((pos = text.indexOf("/DCTDecode", pos)) !== -1) {
-      const hit = pos;
-      pos += 10;
-
-      const objStart = text.lastIndexOf(" obj", hit);
-      const streamKeyword = text.indexOf("stream", hit);
-      if (objStart < 0 || streamKeyword < 0) continue;
-
-      const dict = text.slice(objStart, streamKeyword);
-
-      if (!/\/Subtype\s*\/Image/.test(dict)) continue;
-      if (/\/(FlateDecode|LZWDecode|ASCII85Decode|ASCIIHexDecode|RunLengthDecode)/.test(dict)) {
-        continue; // extra filters: not a plain JPEG stream
-      }
-
-      let start = streamKeyword + 6;
-      if (bytes[start] === 13 && bytes[start + 1] === 10) start += 2;
-      else if (bytes[start] === 10 || bytes[start] === 13) start += 1;
-
-      if (seen.has(start)) continue;
-      seen.add(start);
-
-      // Must begin with the JPEG start-of-image marker.
-      if (bytes[start] !== 0xFF || bytes[start + 1] !== 0xD8) continue;
-
-      let end = -1;
-
-      // Prefer a direct /Length that lands exactly on a JPEG end marker.
-      const lengthMatch = /\/Length\s+(\d+)(?!\d)(?!\s+\d+\s+R)/.exec(dict);
-      if (lengthMatch) {
-        const candidateEnd = start + Number(lengthMatch[1]);
-        if (
-          candidateEnd <= bytes.length &&
-          bytes[candidateEnd - 2] === 0xFF &&
-          bytes[candidateEnd - 1] === 0xD9
-        ) {
-          end = candidateEnd;
-        }
-      }
-
-      // Otherwise, locate "endstream" and trim back to the end marker.
-      if (end < 0) {
-        const endStream = text.indexOf("endstream", start);
-        if (endStream < 0) continue;
-
-        let e = endStream;
-        for (let k = 0; k < 24 && e > start + 2; k++, e--) {
-          if (bytes[e - 2] === 0xFF && bytes[e - 1] === 0xD9) {
-            end = e;
-            break;
-          }
-        }
-        if (end < 0) continue;
-      }
-
-      const data = bytes.slice(start, end);
-      const info = parseJpegInfo(data);
-      if (!info) continue;
-
-      found.push({ data, ...info });
-    }
-
-    return found;
-  }
-
-  // ---------------------------------------------------------------
-  // Output
-  // ---------------------------------------------------------------
-
-  function formatMB(size) {
-    return `${(size / 1024 / 1024).toFixed(2)} MB`;
-  }
-
-  function addResult({ blob, filename, width, height, label }) {
-    const url = URL.createObjectURL(blob);
-    objectUrls.push(url);
-
-    const item = document.createElement("div");
-    item.className = "item";
-
-    const img = document.createElement("img");
-    img.src = url;
-    img.alt = filename;
-
-    const details = document.createElement("p");
-    details.className = "muted";
-    details.textContent =
-      `${filename} · ${width.toLocaleString()} × ${height.toLocaleString()} pixels · ` +
-      `${label} · ${formatMB(blob.size)}`;
-
-    const link = document.createElement("a");
-    link.className = "download";
-    link.href = url;
-    link.download = filename;
-    link.textContent = `Download ${filename}`;
-
-    item.append(img, details, link);
-    $("items").append(item);
-  }
-
-  function baseName(file) {
-    return file.name.replace(/\.pdf$/i, "");
-  }
-
-  // One output file per page: the original JPEG bytes when available,
-  // otherwise a lossless PNG of the decoded image, otherwise a rendering.
-  async function processOriginal(doc, pageNumber, scale) {
-    const page = await doc.pdf.getPage(pageNumber);
-    const best = await getBestImage(page);
-
-    if (best) {
-      doc.jpegs = doc.jpegs || findJpegStreams(doc.bytes);
-
-      const match = doc.jpegs.find(j =>
-        j.width === best.width &&
-        j.height === best.height
-      );
-
-      if (match) {
-        // CMYK JPEGs (4 components, usually with an Adobe marker) are valid
-        // JPEG files; browsers, Preview and Photoshop display them, but some
-        // basic viewers may show odd colors.
-        const cmyk = match.components === 4;
-
-        return {
-          blob: new Blob([match.data], { type: "image/jpeg" }),
-          ext: "jpg",
-          width: match.width,
-          height: match.height,
-          label: cmyk
-            ? "original CMYK JPEG, untouched"
-            : "original JPEG, untouched"
-        };
-      }
-    }
-
-    let canvas = null;
-    let label = "";
-
+  say("This PDF has very large images, so previews load on demand. You can still select pages by clicking or typing a range.");
+}
+async function pump() {
+  if (busy) return; busy = true;
+  while (queue.length) {
+    const el = queue.shift();
+    if (manual && !el.force) continue;
     try {
-      canvas = imageToCanvas(best);
-      if (canvas) label = "decoded image, lossless PNG";
-    } catch (e) {
-      console.warn("Image decoding failed, rendering the page instead:", e);
-    }
-
-    if (!canvas) {
-      canvas = await renderPage(doc.pdf, pageNumber, scale);
-      label = `page rendered at ${dpiSelect.value} DPI`;
-    }
-
-    return {
-      blob: await canvasToPngBlob(canvas),
-      ext: "png",
-      width: canvas.width,
-      height: canvas.height,
-      label
-    };
+      const page = await pdf.getPage(+el.dataset.n);
+      const vp0 = page.getViewport({ scale: 1 });
+      const fc = await fastThumb(+el.dataset.n, vp0);
+      if (fc) { el.querySelector(".box").replaceChildren(fc); continue; }
+      const vp = page.getViewport({ scale: 220 / Math.max(vp0.width, vp0.height) });
+      const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
+      const t0 = performance.now();
+      await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+      el.querySelector(".box").replaceChildren(c); el.dataset.done = 1;
+      page.cleanup();
+      if (!manual && !el.force && performance.now() - t0 > 2500) goManual();
+    } catch (e) { console.warn(e); }
   }
+  busy = false;
+}
+function toggle(n, shift) {
+  if (shift && last) {
+    const [a, b] = [Math.min(last, n), Math.max(last, n)];
+    const on = !sel.has(n);
+    for (let i = a; i <= b; i++) on ? sel.add(i) : sel.delete(i);
+  } else sel.has(n) ? sel.delete(n) : sel.add(n);
+  last = n; upd();
+}
+function upd() {
+  document.querySelectorAll(".th").forEach(el => el.classList.toggle("on", sel.has(+el.dataset.n)));
+  const k = sel.size;
+  $("go").disabled = !k;
+  $("go").textContent = k ? `Convert ${k} page${k > 1 ? "s" : ""}` : "Select pages";
+}
+$("all").onclick = () => { for (let i = 1; i <= total; i++) sel.add(i); upd(); };
+$("none").onclick = () => { sel.clear(); upd(); };
+$("odd").onclick = () => { sel.clear(); for (let i = 1; i <= total; i++) sel.add(i); setLayout("pair"); upd(); };
+$("addRange").onclick = () => {
+  for (const part of $("range").value.split(",")) {
+    const m = part.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);
+    if (!m) continue;
+    const a = +m[1], b = +(m[2] || m[1]);
+    for (let i = Math.max(1, Math.min(a, b)); i <= Math.min(total, Math.max(a, b)); i++) sel.add(i);
+  }
+  upd();
+};
+$("range").onkeydown = e => { if (e.key === "Enter") $("addRange").click(); };
 
-  // Decodes the page image (pdf.js converts CMYK to RGB correctly) and
-  // saves it as a standard RGB JPEG.
-  async function processRgbJpeg(doc, pageNumber, scale) {
-    const quality = Number($("quality").value);
-    const page = await doc.pdf.getPage(pageNumber);
+// ---------- options ----------
+function setLayout(v) {
+  layout = v;
+  document.querySelectorAll("#layout button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  const fb = document.querySelector('#fmt [data-v="original"]');
+  fb.disabled = v === "pair";
+  if (v === "pair") setFmt("jpeg");
+}
+function setFmt(v) {
+  fmt = v;
+  document.querySelectorAll("#fmt button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  $("q").hidden = v !== "jpeg";
+}
+document.querySelectorAll("#layout button").forEach(b => b.onclick = () => setLayout(b.dataset.v));
+document.querySelectorAll("#fmt button").forEach(b => b.onclick = () => !b.disabled && setFmt(b.dataset.v));
+setFmt("original");
 
-    let canvas = null;
-    let label = "";
+// ---------- image helpers ----------
+async function render(n, scale) {
+  const page = await pdf.getPage(n);
+  const vp = page.getViewport({ scale });
+  const c = document.createElement("canvas"); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+  const ctx = c.getContext("2d", { alpha: false });
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  return c;
+}
+const getObj = (page, nm) => new Promise(res => {
+  try { (nm.startsWith("g_") ? page.commonObjs : page.objs).get(nm, res); } catch { res(null); }
+});
+async function bestImage(page) {
+  const ops = await page.getOperatorList(), O = pdfjsLib.OPS; let best = null;
+  for (let i = 0; i < ops.fnArray.length; i++) {
+    const f = ops.fnArray[i]; let img = null;
+    if (f === O.paintImageXObject || f === O.paintJpegXObject) img = await getObj(page, ops.argsArray[i][0]);
+    else if (f === O.paintInlineImageXObject) img = ops.argsArray[i][0];
+    else continue;
+    if (img && img.width && img.height && (!best || img.width * img.height > best.width * best.height)) best = img;
+  }
+  return best;
+}
+function toCanvas(img) {
+  if (!img) return null;
+  const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+  const ctx = c.getContext("2d", { alpha: false });
+  if (img.bitmap) { ctx.drawImage(img.bitmap, 0, 0); return c; }
+  if (!img.data) return null;
+  const { width: w, height: h, data, kind } = img, out = ctx.createImageData(w, h), px = out.data;
+  if (kind === 3) px.set(data.subarray(0, px.length));
+  else if (kind === 2) for (let s = 0, d = 0; d < px.length; s += 3, d += 4) { px[d] = data[s]; px[d + 1] = data[s + 1]; px[d + 2] = data[s + 2]; px[d + 3] = 255; }
+  else { const st = Math.ceil(w / 8);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const v = (data[y * st + (x >> 3)] >> (7 - (x & 7))) & 1 ? 255 : 0, d = (y * w + x) * 4;
+      px[d] = px[d + 1] = px[d + 2] = v; px[d + 3] = 255; } }
+  ctx.putImageData(out, 0, 0); return c;
+}
+const toBlob = (c, type, q) => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error("Encoding failed")), type, q));
 
+// ---------- raw JPEG scan (original mode) ----------
+function jpegInfo(b) {
+  let i = 2;
+  while (i + 9 < b.length) {
+    if (b[i] !== 255) { i++; continue; }
+    const m = b[i + 1];
+    if (m === 255) { i++; continue; }
+    if (m === 1 || (m >= 208 && m <= 216)) { i += 2; continue; }
+    if (m >= 192 && m <= 207 && m !== 196 && m !== 200 && m !== 204)
+      return { height: (b[i + 5] << 8) | b[i + 6], width: (b[i + 7] << 8) | b[i + 8], comps: b[i + 9] };
+    if (m === 218) break;
+    i += 2 + ((b[i + 2] << 8) | b[i + 3]);
+  }
+  return null;
+}
+function scanJpegs() {
+  const pat = [47, 68, 67, 84, 68, 101, 99, 111, 100, 101]; // "/DCTDecode"
+  const dec = new TextDecoder("latin1"), list = [], seen = new Set();
+  const n = bytes.length - pat.length;
+  for (let p = 0; p < n; p++) {
+    if (bytes[p] !== 47 || bytes[p + 1] !== 68 || bytes[p + 2] !== 67) continue;
+    let ok = true; for (let k = 3; k < pat.length; k++) if (bytes[p + k] !== pat[k]) { ok = false; break; }
+    if (!ok) continue;
+    const a = Math.max(0, p - 1500), head = dec.decode(bytes.subarray(a, p + 1500));
+    const rel = p - a, so = head.lastIndexOf(" obj", rel), sk = head.indexOf("stream", rel);
+    if (so < 0 || sk < 0) continue;
+    const dict = head.slice(so, sk);
+    if (!/\/Subtype\s*\/Image/.test(dict) || /\/(FlateDecode|LZWDecode|ASCII85Decode|ASCIIHexDecode|RunLengthDecode)/.test(dict)) continue;
+    let s = a + sk + 6;
+    if (bytes[s] === 13 && bytes[s + 1] === 10) s += 2; else if (bytes[s] === 10 || bytes[s] === 13) s++;
+    if (seen.has(s) || bytes[s] !== 255 || bytes[s + 1] !== 216) continue;
+    seen.add(s);
+    let end = -1;
+    const lm = /\/Length\s+(\d+)(?!\d)(?!\s+\d+\s+R)/.exec(dict);
+    if (lm) { const ce = s + +lm[1]; if (ce <= bytes.length && bytes[ce - 2] === 255 && bytes[ce - 1] === 217) end = ce; }
+    if (end < 0) {
+      const tail = dec.decode(bytes.subarray(s, Math.min(bytes.length, s + 1e9 > bytes.length ? bytes.length : s + 1e9)));
+      const es = tail.indexOf("endstream"); if (es < 0) continue;
+      for (let e = s + es, k = 0; k < 24; k++, e--) if (bytes[e - 2] === 255 && bytes[e - 1] === 217) { end = e; break; }
+      if (end < 0) continue;
+    }
+    const data = bytes.subarray(s, end), info = jpegInfo(data);
+    if (info) list.push({ data, ...info });
+  }
+  return list;
+}
+const sig = src => {
+  const c = document.createElement("canvas"); c.width = c.height = 16;
+  const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(src, 0, 0, 16, 16);
+  const d = x.getImageData(0, 0, 16, 16).data, o = [];
+  for (let i = 0; i < d.length; i += 4) o.push((d[i] + d[i + 1] + d[i + 2]) / 3);
+  return o;
+};
+const diff = (a, b) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.length;
+
+// Several images can share the same size (scans), so confirm by visual similarity.
+async function findOriginal(n, canvas) {
+  await index();
+  const cands = jpegs.filter(j => j.width === canvas.width && j.height === canvas.height);
+  if (!cands.length) return null;
+  if (cands.length === 1) return cands[0];
+  const target = sig(canvas);
+  const order = [...cands].sort((a, b) => Math.abs(jpegs.indexOf(a) - (n - 1)) - Math.abs(jpegs.indexOf(b) - (n - 1)));
+  for (const c of order.slice(0, 60)) {
     try {
-      canvas = imageToCanvas(await getBestImage(page));
-      if (canvas) label = "converted to RGB JPEG";
-    } catch (e) {
-      console.warn("Image decoding failed, rendering the page instead:", e);
-    }
-
-    if (!canvas) {
-      canvas = await renderPage(doc.pdf, pageNumber, scale);
-      label = `page rendered at ${dpiSelect.value} DPI, RGB JPEG`;
-    }
-
-    const blob = await new Promise((resolve, reject) => {
-      canvas.toBlob(
-        b => b ? resolve(b) : reject(new Error("Could not generate the JPEG.")),
-        "image/jpeg",
-        quality
-      );
-    });
-
-    return {
-      blob,
-      ext: "jpg",
-      width: canvas.width,
-      height: canvas.height,
-      label: `${label}, quality ${quality}`
-    };
+      const bm = await createImageBitmap(new Blob([c.data], { type: "image/jpeg" }));
+      const d = diff(target, sig(bm)); bm.close && bm.close();
+      if (d < 10) return c;
+    } catch {}
   }
+  return null;
+}
 
-  async function runPerPageMode(kind) {
-    const scale = Number(dpiSelect.value) / 72;
-    const jobs = [];
+// ---------- conversion ----------
+async function grab(n, scale) {
+  try {
+    const page = await pdf.getPage(n);
+    const c = toCanvas(await bestImage(page)); page.cleanup();
+    if (c) return { canvas: c, extracted: true };
+  } catch (e) { console.warn(e); }
+  return { canvas: await render(n, scale), extracted: false };
+}
+async function single(n, scale, q) {
+  const g = await grab(n, scale), fname = `${name}-p${n}`;
+  if (fmt === "original" && g.extracted) {
+    const m = await findOriginal(n, g.canvas);
+    if (m) return { blob: new Blob([m.data], { type: "image/jpeg" }), file: fname + ".jpg", w: m.width, h: m.height, note: m.comps === 4 ? "original CMYK JPEG, untouched" : "original JPEG, untouched" };
+    return { blob: await toBlob(g.canvas, "image/png"), file: fname + ".png", w: g.canvas.width, h: g.canvas.height, note: "no raw JPEG found; lossless PNG" };
+  }
+  if (fmt === "original")
+    return { blob: await toBlob(g.canvas, "image/png"), file: fname + ".png", w: g.canvas.width, h: g.canvas.height, note: "page has no image; rendered, lossless PNG" };
+  return { blob: await toBlob(g.canvas, "image/jpeg", q), file: fname + ".jpg", w: g.canvas.width, h: g.canvas.height, note: `RGB JPEG, quality ${q}` };
+}
+async function pair(a, b, scale, q) {
+  const A = await grab(a, scale), B = await grab(b, scale);
+  const w = A.canvas.width + B.canvas.width, h = Math.max(A.canvas.height, B.canvas.height);
+  if (w * h > MAX_PIXELS) throw new Error(`Pages ${a}+${b} are too large to combine safely. Lower the fallback DPI or use Separate.`);
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const x = c.getContext("2d", { alpha: false }); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h);
+  x.drawImage(A.canvas, 0, 0); x.drawImage(B.canvas, A.canvas.width, 0);
+  return { blob: await toBlob(c, "image/jpeg", q), file: `${name}-p${a}-p${b}.jpg`, w, h, note: `pages ${a} + ${b} side by side, RGB JPEG, quality ${q}` };
+}
 
-    if (files.length === 1) {
-      message("Reading PDF…");
-      const doc = await loadPdf(files[0]);
+function clearResults() {
+  urls.forEach(u => URL.revokeObjectURL(u)); urls = []; results = [];
+  $("items").replaceChildren(); $("out").hidden = true;
+}
+function show(r) {
+  const u = URL.createObjectURL(r.blob); urls.push(u);
+  const d = document.createElement("div"); d.className = "res";
+  const kb = r.blob.size / 1048576;
+  d.innerHTML = `<img alt=""><div class="t"><a download></a><div class="mut"></div></div>`;
+  d.querySelector("img").src = u;
+  const a = d.querySelector("a"); a.href = u; a.download = r.file; a.textContent = r.file;
+  d.querySelector(".mut").textContent = `${r.w.toLocaleString()} × ${r.h.toLocaleString()} px · ${kb.toFixed(2)} MB · ${r.note}`;
+  $("items").append(d);
+}
 
-      if (doc.pdf.numPages > 2) {
-        throw new Error(
-          "This PDF has more than two pages. Please use a one- or two-page PDF."
-        );
-      }
-
-      for (let n = 1; n <= doc.pdf.numPages; n++) {
-        jobs.push({
-          doc,
-          pageNumber: n,
-          name: doc.pdf.numPages === 1
-            ? baseName(files[0])
-            : `${baseName(files[0])}-page${n}`
-        });
-      }
-    } else {
-      for (let i = 0; i < files.length; i++) {
-        message(`Reading file ${i + 1} of 2…`);
-        const doc = await loadPdf(files[i]);
-
-        if (doc.pdf.numPages < 1) {
-          throw new Error("One of the PDFs has no pages.");
-        }
-
-        jobs.push({ doc, pageNumber: 1, name: baseName(files[i]) });
-      }
-    }
-
+$("go").onclick = async () => {
+  if (!sel.size) return;
+  $("go").disabled = true; clearResults();
+  const pages = [...sel].sort((a, b) => a - b);
+  const scale = +$("dpi").value / 72, q = +$("q").value;
+  const jobs = [];
+  if (layout === "pair") for (let i = 0; i < pages.length; i += 2) jobs.push(pages.slice(i, i + 2));
+  else pages.forEach(p => jobs.push([p]));
+  try {
     for (let i = 0; i < jobs.length; i++) {
-      const job = jobs[i];
-      message(`Extracting image ${i + 1} of ${jobs.length}…`);
-
-      const result = kind === "jpeg"
-        ? await processRgbJpeg(job.doc, job.pageNumber, scale)
-        : await processOriginal(job.doc, job.pageNumber, scale);
-
-      addResult({
-        blob: result.blob,
-        filename: `${job.name}.${result.ext}`,
-        width: result.width,
-        height: result.height,
-        label: result.label
-      });
+      say(`Converting ${i + 1} of ${jobs.length}…`); prog(i, jobs.length);
+      const j = jobs[i];
+      const r = layout === "pair" && j.length === 2 ? await pair(j[0], j[1], scale, q) : await single(j[0], scale, q);
+      results.push(r); show(r); $("out").hidden = false;
+      await new Promise(r => setTimeout(r));
     }
-  }
+    say(`Done. ${results.length} file${results.length > 1 ? "s" : ""} ready.`);
+  } catch (e) { console.error(e); say(e.message || "Something went wrong."); }
+  prog(null); $("go").disabled = !sel.size;
+};
 
-  // Combines the page images (one or two) into a single RGB JPEG,
-  // side by side from left to right.
-  async function runCombinedJpeg() {
-    const dpi = Number(dpiSelect.value);
-    const scale = dpi / 72;
-    const quality = Number($("quality").value);
-    const pages = [];
-    const modes = [];
-
-    async function grab(pdf, pageNumber) {
-      try {
-        const page = await pdf.getPage(pageNumber);
-        const canvas = imageToCanvas(await getBestImage(page));
-        if (canvas) {
-          modes.push("extracted");
-          return canvas;
-        }
-      } catch (e) {
-        console.warn("Extraction failed, falling back to rendering:", e);
-      }
-
-      modes.push("rendered");
-      return renderPage(pdf, pageNumber, scale);
-    }
-
-    if (files.length === 1) {
-      message("Reading PDF…");
-      const { pdf } = await loadPdf(files[0]);
-
-      if (pdf.numPages > 2) {
-        throw new Error(
-          "This PDF has more than two pages. Please use a one- or two-page PDF."
-        );
-      }
-
-      message(pdf.numPages === 1 ? "Processing page 1…" : "Processing both pages…");
-
-      for (let n = 1; n <= pdf.numPages; n++) {
-        pages.push(await grab(pdf, n));
-      }
-    } else {
-      for (let i = 0; i < files.length; i++) {
-        message(`Reading file ${i + 1} of 2…`);
-        const { pdf } = await loadPdf(files[i]);
-
-        if (pdf.numPages < 1) {
-          throw new Error("One of the PDFs has no pages.");
-        }
-
-        message(`Processing file ${i + 1} of 2…`);
-        pages.push(await grab(pdf, 1));
-      }
-    }
-
-    const width = pages.reduce((sum, page) => sum + page.width, 0);
-    const height = Math.max(...pages.map(page => page.height));
-
-    if (width * height > MAX_PIXELS) {
-      throw new Error(
-        "The combined image would be too large to process safely. Please choose a lower DPI or save the pages separately."
-      );
-    }
-
-    message("Combining pages…");
-
-    const output = document.createElement("canvas");
-    output.width = width;
-    output.height = height;
-
-    const context = output.getContext("2d", { alpha: false });
-
-    if (!context) {
-      throw new Error("Could not create the final image.");
-    }
-
-    context.fillStyle = "#ffffff";
-    context.fillRect(0, 0, width, height);
-
-    let x = 0;
-
-    for (const page of pages) {
-      context.drawImage(page, x, 0);
-      x += page.width;
-    }
-
-    message("Preparing JPEG…");
-
-    const blob = await new Promise((resolve, reject) => {
-      output.toBlob(
-        b => b ? resolve(b) : reject(new Error("Could not generate the JPEG.")),
-        "image/jpeg",
-        quality
-      );
-    });
-
-    const allExtracted = modes.every(m => m === "extracted");
-    const noneExtracted = modes.every(m => m === "rendered");
-
-    const source = allExtracted
-      ? "converted to RGB JPEG"
-      : noneExtracted
-        ? `rendered at ${dpi} DPI, RGB JPEG`
-        : `mixed: extracted + rendered at ${dpi} DPI, RGB JPEG`;
-
-    addResult({
-      blob,
-      filename: `${baseName(files[0])}.jpg`,
-      width,
-      height,
-      label: `${source}, quality ${quality}`
-    });
-  }
-
-  async function create() {
-    if (!files.length) return;
-
-    createButton.disabled = true;
-    clearPreviousResult();
-
-    try {
-      if (modeSelect.value === "jpeg" && combineBox.checked) {
-        await runCombinedJpeg();
-      } else {
-        await runPerPageMode(modeSelect.value);
-      }
-
-      $("result").hidden = false;
-      message("Done! Your file is ready.");
-    } catch (error) {
-      console.error(error);
-      message(error.message || "Something went wrong.");
-    } finally {
-      createButton.disabled = files.length === 0;
-    }
-  }
-
-  createButton.addEventListener("click", create);
+$("zip").onclick = async () => {
+  if (!results.length) return;
+  say("Building ZIP…");
+  const z = new JSZip();
+  results.forEach(r => z.file(r.file, r.blob, { compression: "STORE" }));
+  const blob = await z.generateAsync({ type: "blob", compression: "STORE" });
+  const u = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = u; a.download = `${name}-images.zip`; a.click();
+  setTimeout(() => URL.revokeObjectURL(u), 10000);
+  say("ZIP downloaded.");
+};
 })();
 </script>
 </body>
